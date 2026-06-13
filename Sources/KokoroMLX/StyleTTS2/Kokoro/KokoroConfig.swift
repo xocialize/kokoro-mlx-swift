@@ -1,5 +1,4 @@
 import Foundation
-@preconcurrency import MLXLMCommon
 
 public struct KokoroConfig: Decodable {
     let modelType: String

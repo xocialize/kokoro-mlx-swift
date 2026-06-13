@@ -1,7 +1,6 @@
 import Foundation
 import HuggingFace
 @preconcurrency import MLX
-@preconcurrency import MLXLMCommon
 import MLXNN
 
 public final class KokoroModel: Module, SpeechGenerationModel, @unchecked Sendable {

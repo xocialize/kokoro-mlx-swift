@@ -1,5 +1,4 @@
 @preconcurrency import MLX
-@preconcurrency import MLXLMCommon
 #if canImport(AVFoundation)
 @preconcurrency import AVFoundation
 #endif

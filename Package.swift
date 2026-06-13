@@ -8,9 +8,9 @@
 // from v0.1.0 — it is dormant in the English-only voice set and can be re-vendored additively.
 //
 // This is the own-core that lets the `mlx-kokoro-tts-swift` wrapper be consumed by version like
-// every other model in the roster: no `revision:` pin and no unsafe-flags. The one external runtime
-// dep beyond MLX/HF is mlx-swift-lm (MLXLMCommon value types) — consumed by version, already in the
-// workspace graph, and the blocker (the revision pin on mlx-audio-swift) is gone.
+// every other model in the roster: no `revision:` pin and no unsafe-flags. A pure-TTS core — its
+// only runtime deps are mlx-swift + swift-huggingface (the two MLXLMCommon value types the upstream
+// code used are reproduced locally in MLXLMCommonShims.swift).
 import PackageDescription
 
 let package = Package(
@@ -25,13 +25,6 @@ let package = Package(
         .package(url: "https://github.com/ml-explore/mlx-swift.git", from: "0.30.0"),
         .package(url: "https://github.com/huggingface/swift-huggingface.git",
                  .upToNextMajor(from: "0.8.1")),
-        // MLXLMCommon supplies the `GenerateParameters` / `BaseConfiguration` value types the
-        // upstream Kokoro code uses. Consumed BY VERSION (not revision) and already co-resolved in
-        // the workspace via mlx-qwen-llm-swift, so it adds no new external surface and keeps the
-        // model code byte-for-byte from the validated 417df212. (Future: stub these two types to
-        // drop the LLM-runtime dep from a pure-TTS core.)
-        .package(url: "https://github.com/ml-explore/mlx-swift-lm.git",
-                 .upToNextMajor(from: "3.31.3")),
     ],
     targets: [
         .target(
@@ -41,7 +34,6 @@ let package = Package(
                 .product(name: "MLXNN", package: "mlx-swift"),
                 .product(name: "MLXFast", package: "mlx-swift"),
                 .product(name: "HuggingFace", package: "swift-huggingface"),
-                .product(name: "MLXLMCommon", package: "mlx-swift-lm"),
             ],
             path: "Sources/KokoroMLX"
         ),

@@ -1,5 +1,4 @@
 import Foundation
-import MLXLMCommon
 
 public struct ISTFTNetConfig: Codable {
     public let resblockKernelSizes: [Int]
