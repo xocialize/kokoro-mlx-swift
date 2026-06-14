@@ -50,3 +50,8 @@ let waveform = try await model.generate(
     generationParameters: model.defaultGenerationParameters
 )
 ```
+
+## Consuming it
+
+Public + version-tagged on github.com/xocialize. Add by tagged URL:
+`.package(url: "https://github.com/xocialize/kokoro-mlx-swift", from: "0.1.1")`, then import `KokoroMLX`. This core exists so the `mlx-kokoro-tts-swift` MLXEngine wrapper can consume it **by version** instead of pinning a git `revision:` — its own deps are version-consumed net deps, so it builds standalone with no local checkouts.
