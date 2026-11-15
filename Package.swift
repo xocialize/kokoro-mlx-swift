@@ -22,7 +22,9 @@ let package = Package(
         .library(name: "KokoroMLX", targets: ["KokoroMLX"]),
     ],
     dependencies: [
-        .package(url: "https://github.com/ml-explore/mlx-swift.git", from: "0.30.0"),
+        // The fleet's fork, as mlx-engine-swift ≥ 0.74.1 takes it (AB-D-0208): a consumer that also depends on the
+        // engine would otherwise see two URLs for one package identity.
+        .package(url: "https://github.com/xocialize/mlx-swift", from: "0.32.4"),
         .package(url: "https://github.com/huggingface/swift-huggingface.git",
                  .upToNextMajor(from: "0.8.1")),
     ],
