@@ -25,6 +25,15 @@ validated **`417df212`** revision (MIT — see `LICENSE`), reduced to exactly th
   857-line, pure-MLX change with no espeak/GPL dependency.
 - The other ten TTS models in the upstream monorepo, and the `KittenTTS` sibling.
 
+## Word and phoneme timings (0.2.0)
+
+`KokoroModel.generateWithTimings(text:voice:)` returns the audio with `words: [KokoroWordTiming(text, start,
+duration)]` and `phonemes: [KokoroPhonemeTiming(symbol, start, duration, wordIndex)]` (misaki symbols), in seconds from
+the first sample, taken from the duration predictor the model already runs. Word times port upstream mlx-audio's
+`KokoroPipeline.join_timestamps` (unit-tested against it). Measured against Qwen3-ForcedAligner on the 10 E19 English
+lines × 2 voices (344 words): onsets off by 30 ms median / 65 ms p90, ends 35 / 170 ms (a sentence-final word absorbs
+half the following pause). Needs `MisakiTextProcessor`.
+
 ## Dependencies
 
 - `mlx-swift` (MLX / MLXNN / MLXFast)

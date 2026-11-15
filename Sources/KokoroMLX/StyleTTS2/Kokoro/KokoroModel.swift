@@ -164,6 +164,30 @@ public final class KokoroModel: Module, SpeechGenerationModel, @unchecked Sendab
         return audio.reshaped([-1])
     }
 
+    /// `generate` with word and phoneme timings from the duration predictor (the misaki text processor only; another
+    /// processor returns no timings). Seconds from the first sample.
+    public func generateWithTimings(text: String, voice: String?, language: String? = nil) async throws -> KokoroTimedAudio {
+        let voiceEmb = try loadVoice(named: voice ?? "af_heart")
+        guard let processor = textProcessor as? TokenizingTextProcessor else {
+            throw AudioGenerationError.invalidInput("timings need the misaki text processor")
+        }
+        let (phonemized, tokens) = try processor.processTokens(text: text, language: language)
+        let ids = tokenize(phonemized)
+        guard ids.count <= maxTokenCount else {
+            throw AudioGenerationError.invalidInput("Input too long: \(ids.count) tokens exceeds max \(maxTokenCount)")
+        }
+        let inputIds = MLXArray([Int32(0)] + ids.map { Int32($0) } + [0]).reshaped([1, -1])
+        let refIdx = min(ids.count, voiceEmb.shape[0] - 1)
+        try Task.checkCancellation()
+        let (audio, predDur) = self.callAsFunction(inputIds: inputIds, refS: voiceEmb[refIdx..<(refIdx + 1)], speed: speed)
+        try Task.checkCancellation()
+        let pd = predDur.asArray(Int32.self).map(Int.init)
+        let vocab = config.vocab
+        let (words, phonemes) = KokoroTimings.timings(tokens: tokens, predDur: pd, units: { s in s.compactMap { vocab[String($0)] != nil ? String($0) : nil } })
+        return KokoroTimedAudio(audio: audio.reshaped([-1]).asType(.float32).asArray(Float.self), sampleRate: sampleRate,
+                                words: words, phonemes: phonemes, phonemized: phonemized)
+    }
+
     public func generateStream(
         text: String,
         voice: String?,
@@ -284,6 +308,18 @@ public final class KokoroModel: Module, SpeechGenerationModel, @unchecked Sendab
 
         try await model.textProcessor?.prepare()
 
+        // INFERENCE MODE — load-bearing, not hygiene (engine C14 / the INF gate). Do not remove
+        // this as "cleanup": `MLXNN.Module.training` defaults to `true`, and `MLXNN.Dropout` is
+        // identity ONLY at `p == 0` or `!training` (MLXNN/Dropout.swift:
+        // `if p1 == 1 || !self.training { return x }`). This model instantiates REAL dropout —
+        // `Albert.swift` builds `Dropout(p: config.hiddenDropoutProb)` and
+        // `Dropout(p: config.attentionProbsDropoutProb)` (config default 0.1), plus
+        // `ResidualBlocks.swift` — so without this the ALBERT text encoder randomly zeroes 10 % of
+        // its activations at inference and rescales the rest by 1/(1-p), differently on every call.
+        // Kokoro carries no BatchNorm (the other half of the C14 hazard); `InstanceNorm1d` here is
+        // this package's own always-instance-stats implementation and reads no `training` flag.
+        // This is the single construction choke point: `fromPretrained` delegates to
+        // `fromModelDirectory`, and the engine wrapper (MLXKokoroTTS) calls it directly.
         model.train(false)
         MLX.eval(model.parameters())
         return model

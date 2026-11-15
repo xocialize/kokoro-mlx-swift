@@ -1,7 +1,7 @@
 import Foundation
 import HuggingFace
 
-public final class MisakiTextProcessor: TextProcessor, @unchecked Sendable {
+public final class MisakiTextProcessor: TokenizingTextProcessor, @unchecked Sendable {
     private var usG2P: EnglishG2P?
     private var gbG2P: EnglishG2P?
     private let lock = NSLock()
@@ -26,6 +26,13 @@ public final class MisakiTextProcessor: TextProcessor, @unchecked Sendable {
         let g2p = try getG2P(british: british)
         let (phonemes, _) = g2p.phonemize(text: text)
         return phonemes
+    }
+
+    /// `process` plus the misaki tokens the phoneme string was joined from (for timings).
+    public func processTokens(text: String, language: String?) throws -> (phonemes: String, tokens: [KokoroToken]) {
+        let british = language?.lowercased().contains("gb") == true
+        let (phonemes, tokens) = try getG2P(british: british).phonemize(text: text)
+        return (phonemes, tokens.map { KokoroToken(text: $0.text, phonemes: $0.phonemes, whitespace: $0.whitespace) })
     }
 
     private func getG2P(british: Bool) throws -> EnglishG2P {

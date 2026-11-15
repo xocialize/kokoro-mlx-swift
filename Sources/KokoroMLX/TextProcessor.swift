@@ -36,3 +36,8 @@ extension TextProcessor {
     /// Default no-op implementation for processors that don't need preparation.
     public func prepare() async throws {}
 }
+
+/// A text processor that also returns the tokens its output was joined from (Kokoro timings, AB-A-0288).
+public protocol TokenizingTextProcessor: TextProcessor {
+    func processTokens(text: String, language: String?) throws -> (phonemes: String, tokens: [KokoroToken])
+}
